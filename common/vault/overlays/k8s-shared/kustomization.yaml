@@ -3,11 +3,9 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - ./authentik/
   - httpproxy.yaml
   - certificate.yaml
-  - authentik.yaml
-  - policies.yaml
-
 
 patches:
   - path: patch.yaml
