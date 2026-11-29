@@ -39,3 +39,34 @@ patches:
     target:
       kind: DaemonSet
       name: speaker
+  # The GPU worker is tainted (gpu=amd, amd.com/gpu, internal-service). Without
+  # these tolerations no speaker runs there, so the L2Advertisement targeting
+  # that node cannot announce 10.194.24.51 (OmniRoute) on VLAN 2206.
+  # Keep the upstream control-plane tolerations in the list.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: speaker
+      spec:
+        template:
+          spec:
+            tolerations:
+              - key: node-role.kubernetes.io/master
+                operator: Exists
+                effect: NoSchedule
+              - key: node-role.kubernetes.io/control-plane
+                operator: Exists
+                effect: NoSchedule
+              - key: gpu
+                operator: Exists
+                effect: NoSchedule
+              - key: amd.com/gpu
+                operator: Exists
+                effect: NoSchedule
+              - key: cedille.club/internal-service
+                operator: Exists
+                effect: NoSchedule
+    target:
+      kind: DaemonSet
+      name: speaker
