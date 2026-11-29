@@ -60,4 +60,17 @@ spec:
   nodePlugin:
     updateStrategy:
       type: RollingUpdate
+    # The GPU worker is tainted (gpu=amd, amd.com/gpu, and the internal-service
+    # taint used to expose OmniRoute on VLAN 2206). Without these tolerations
+    # the CephFS nodeplugin never starts there, so PVCs cannot be attached.
+    tolerations:
+      - key: gpu
+        operator: Exists
+        effect: NoSchedule
+      - key: amd.com/gpu
+        operator: Exists
+        effect: NoSchedule
+      - key: cedille.club/internal-service
+        operator: Exists
+        effect: NoSchedule
   controllerPlugin: {}
