@@ -4,7 +4,7 @@ kind: Kustomization
 helmCharts:
   - name: rook-ceph
     repo: https://charts.rook.io/release
-    version: v1.20.1
+    version: v1.20.10
     releaseName: rook-ceph
     namespace: rook-ceph
     valuesInline:
@@ -38,7 +38,7 @@ patches:
       version: v1
       kind: ServiceAccount
       name: ceph-csi
-      labelSelector: "helm.sh/chart=ceph-csi-operator-1.0.1"
+      labelSelector: "helm.sh/chart=ceph-csi-operator-1.0.4"
   # kube-score flags several checks on the upstream rook-ceph chart that the
   # club has no control over. See k8s-shared/README.md#politique-kube-score.
   # Note: CephCluster/OSD/mon/mgr Deployments are created dynamically by the
