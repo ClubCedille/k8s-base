@@ -102,3 +102,16 @@ spec:
       capabilities = [ "read" ]
     }
 ---
+apiVersion: redhatcop.redhat.io/v1alpha1
+kind: Policy
+metadata:
+  name: cert-manager
+spec:
+  authentication:
+    path: kubernetes
+    role: config-admin
+  policy: |
+    # Cloudflare zone tokens used by the cert-manager DNS-01 issuers.
+    path "kv-system/cloudflare/*" {
+      capabilities = [ "read" ]
+    }

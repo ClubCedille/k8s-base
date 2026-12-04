@@ -1,9 +1,13 @@
-# Cloudflare API token used by the letsencrypt-prod ClusterIssuer for DNS-01
-# challenges on cedille.club.
+# Cloudflare API tokens used by the cert-manager DNS-01 issuers.
 #
-# Required Vault entry:
-#   kv-system/default_passwords/cloudflare-token-cedille
-#     cloudflare_api_token = <Cloudflare API token scoped to the cedille.club zone>
+# Required Vault entries:
+#   kv-system/cloudflare/cedille-zone
+#     TOKEN = <Cloudflare API token scoped to the cedille.club zone>
+#   kv-system/cloudflare/etsmtl-zone
+#     cloudflare_api_token = <Cloudflare API token scoped to the etsmtl.club zone>
+#
+# The `cert-manager` Vault role is restricted to the default service account in
+# the cert-manager namespace and can only read kv-system/cloudflare/*.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultAuth
 metadata:
@@ -17,7 +21,7 @@ spec:
   kubernetes:
     audiences:
       - vault
-    role: secret-reader
+    role: cert-manager
     serviceAccount: default
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
@@ -31,10 +35,35 @@ spec:
   vaultAuthRef: cert-manager-vault-auth
   type: kv-v1
   mount: kv-system
-  path: default_passwords/cloudflare-token-cedille
+  path: cloudflare/cedille-zone
   destination:
     name: cloudflare-cedille-token
     create: true
+    overwrite: true
+    transformation:
+      excludeRaw: true
+      excludes:
+        - ".*"
+      templates:
+        token:
+          text: '{{ printf "%s" (index .Secrets "TOKEN") }}'
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: cloudflare-etsmtl-token
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: cert-manager-vault-auth
+  type: kv-v1
+  mount: kv-system
+  path: cloudflare/etsmtl-zone
+  destination:
+    name: cloudflare-token-etsmtl
+    create: true
+    overwrite: true
     transformation:
       excludeRaw: true
       excludes:
