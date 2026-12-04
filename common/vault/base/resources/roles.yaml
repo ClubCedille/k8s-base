@@ -51,3 +51,20 @@ spec:
   targetNamespaces:
     targetNamespaces:
       - '*'
+---
+apiVersion: redhatcop.redhat.io/v1alpha1
+kind: KubernetesAuthEngineRole
+metadata:
+  name: cert-manager
+spec:
+  authentication:
+    path: kubernetes
+    role: config-admin
+  path: kubernetes
+  policies:
+    - cert-manager
+  targetServiceAccounts:
+    - default
+  targetNamespaces:
+    targetNamespaces:
+      - cert-manager
