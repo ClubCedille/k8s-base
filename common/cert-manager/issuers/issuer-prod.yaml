@@ -15,3 +15,6 @@ spec:
           apiTokenSecretRef:
             name: cloudflare-cedille-token
             key: token
+      selector:
+        dnsZones:
+        - cedille.club
