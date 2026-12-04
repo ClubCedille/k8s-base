@@ -20,18 +20,6 @@ service:
 #  port: 8080
 #  nodePort:
 
-ingress:
-  className: contour
-  host: coroot.etsmtl.club
-  path: /
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
-    ingress.kubernetes.io/force-ssl-redirect: "true"
-  tls:
-    hosts:
-      - coroot.etsmtl.club
-    secretName: coroot-tls
-
 storage:
   # The Coroot data dir holds db.sqlite plus a metric cache that grows over
   # time. 10Gi filled up after ~5 months and Coroot failed with
