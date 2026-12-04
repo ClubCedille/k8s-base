@@ -1,0 +1,47 @@
+# Cloudflare API token used by the letsencrypt-prod ClusterIssuer for DNS-01
+# challenges on cedille.club.
+#
+# Required Vault entry:
+#   kv-system/cloudflare/cedille-zone
+#     TOKEN = <Cloudflare API token scoped to the cedille.club zone>
+#
+# The Vault role `cert-manager` is restricted to the `default` service account
+# in this namespace and can only read the path above.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: cert-manager-vault-auth
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    audiences:
+      - vault
+    role: cert-manager
+    serviceAccount: default
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: cloudflare-cedille-token
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: cert-manager-vault-auth
+  type: kv-v1
+  mount: kv-system
+  path: cloudflare/cedille-zone
+  destination:
+    name: cloudflare-cedille-token
+    create: true
+    transformation:
+      excludeRaw: true
+      excludes:
+        - ".*"
+      templates:
+        token:
+          text: '{{ printf "%s" (index .Secrets "TOKEN") }}'
