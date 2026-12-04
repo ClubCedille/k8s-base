@@ -2,11 +2,8 @@
 # challenges on cedille.club.
 #
 # Required Vault entry:
-#   kv-system/cloudflare/cedille-zone
-#     TOKEN = <Cloudflare API token scoped to the cedille.club zone>
-#
-# The Vault role `cert-manager` is restricted to the `default` service account
-# in this namespace and can only read the path above.
+#   kv-system/default_passwords/cloudflare-token-cedille
+#     cloudflare_api_token = <Cloudflare API token scoped to the cedille.club zone>
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultAuth
 metadata:
@@ -20,7 +17,7 @@ spec:
   kubernetes:
     audiences:
       - vault
-    role: cert-manager
+    role: secret-reader
     serviceAccount: default
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
@@ -34,7 +31,7 @@ spec:
   vaultAuthRef: cert-manager-vault-auth
   type: kv-v1
   mount: kv-system
-  path: cloudflare/cedille-zone
+  path: default_passwords/cloudflare-token-cedille
   destination:
     name: cloudflare-cedille-token
     create: true
@@ -44,4 +41,4 @@ spec:
         - ".*"
       templates:
         token:
-          text: '{{ printf "%s" (index .Secrets "TOKEN") }}'
+          text: '{{ printf "%s" (index .Secrets "cloudflare_api_token") }}'
