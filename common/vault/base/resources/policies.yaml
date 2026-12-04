@@ -102,3 +102,16 @@ spec:
       capabilities = [ "read" ]
     }
 ---
+apiVersion: redhatcop.redhat.io/v1alpha1
+kind: Policy
+metadata:
+  name: cert-manager
+spec:
+  authentication:
+    path: kubernetes
+    role: config-admin
+  policy: |
+    # DNS-01 Cloudflare token for the cedille.club zone.
+    path "kv-system/cloudflare/cedille-zone" {
+      capabilities = [ "read" ]
+    }
