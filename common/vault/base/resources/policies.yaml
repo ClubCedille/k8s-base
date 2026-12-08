@@ -115,3 +115,8 @@ spec:
     path "kv-system/cloudflare/*" {
       capabilities = [ "read" ]
     }
+
+    # DCI Cloudflare zone tokens (self-managed by the exec-dci group).
+    path "kv/data/dci-cloudflare/*" {
+      capabilities = [ "read" ]
+    }

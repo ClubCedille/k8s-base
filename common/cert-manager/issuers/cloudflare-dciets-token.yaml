@@ -1,0 +1,37 @@
+# Cloudflare API token for the dciets.com zone (separate Cloudflare account
+# from Cedille/ETS), used by the letsencrypt-dciets ClusterIssuer for
+# DNS-01 challenges.
+#
+# Required Vault entry (managed by DCI via the `exec-dci` group, which has
+# CRUD on kv/data/dci*):
+#   kv/data/dci-cloudflare/dciets.com
+#     cloudflare-api-key = <Cloudflare API token scoped to the dciets.com zone>
+#
+# The `cert-manager` Vault role is restricted to the default service account
+# in the cert-manager namespace; its policy (see
+# common/vault/base/resources/policies.yaml) covers kv-system/cloudflare/*
+# and kv/data/dci-cloudflare/*. The VaultAuth itself lives in
+# cloudflare-cedille-token.yaml (same app, synced first via sync-wave).
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: cloudflare-dciets-token
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  vaultAuthRef: cert-manager-vault-auth
+  type: kv-v1
+  mount: kv
+  path: data/dci-cloudflare/dciets.com
+  destination:
+    name: cloudflare-token-dciets
+    create: true
+    overwrite: true
+    transformation:
+      excludeRaw: true
+      excludes:
+        - ".*"
+      templates:
+        token:
+          text: '{{ printf "%s" (index .Secrets "cloudflare-api-key") }}'

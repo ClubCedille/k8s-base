@@ -1,0 +1,47 @@
+# Let's Encrypt ClusterIssuers for the dciets.com zone, hosted on a
+# separate Cloudflare account from Cedille/ETS.
+#
+# The Cloudflare API token is synced from Vault
+# (kv/data/dci-cloudflare/dciets.com) by cloudflare-dciets-token.yaml into
+# the K8s secret `cloudflare-token-dciets` (key: token).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-dciets
+  namespace: cert-manager
+spec:
+  acme:
+    email: cedille@etsmtl.ca
+    privateKeySecretRef:
+      name: letsencrypt-dciets
+    server: https://acme-v02.api.letsencrypt.org/directory
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-token-dciets
+              key: token
+        selector:
+          dnsZones:
+            - dciets.com
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-dciets-stg
+  namespace: cert-manager
+spec:
+  acme:
+    email: cedille@etsmtl.ca
+    privateKeySecretRef:
+      name: letsencrypt-dciets-stg
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-token-dciets
+              key: token
+        selector:
+          dnsZones:
+            - dciets.com
