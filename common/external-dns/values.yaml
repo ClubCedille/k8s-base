@@ -55,37 +55,7 @@ commonAnnotations: {}
 ##
 ## @param extraDeploy Array of extra objects to deploy with the release (evaluated as a template).
 ##
-extraDeploy:
-  - apiVersion: secrets.hashicorp.com/v1beta1
-    kind: VaultAuth
-    metadata:
-      name: external-dns-vault-auth
-      namespace: external-dns
-    spec:
-      method: kubernetes
-      mount: kubernetes
-      kubernetes:
-        audiences:
-          - vault
-        role: secret-reader
-        serviceAccount: default
-  - apiVersion: secrets.hashicorp.com/v1beta1
-    kind: VaultStaticSecret
-    metadata:
-      name: cloudflare-token-etsmtl
-      namespace: external-dns
-    spec:
-      vaultAuthRef: external-dns-vault-auth
-      type: kv-v1
-      mount: kv-system
-      # The legacy etsmtl-zone token lives in the old Lan ETS account, whose
-      # etsmtl.club zone is now `moved` (writes there never reach public DNS).
-      # Reuse the Cedille-account token until a dedicated etsmtl.club-scoped
-      # token is stored under default_passwords/cloudflare-token-etsmtl.
-      path: default_passwords/cloudflare-token-cedille
-      destination:
-        name: cloudflare-token-etsmtl
-        create: true
+extraDeploy: []
 ## @param kubeVersion Force target Kubernetes version (using Helm capabilities if not set)
 ##
 kubeVersion: ""
@@ -388,7 +358,11 @@ cloudflare:
   ## @param cloudflare.secretName When using the Cloudflare provider, it's the name of the secret containing cloudflare_api_token or cloudflare_api_key.
   ## This ignores cloudflare.apiToken, and cloudflare.apiKey
   ##
-  secretName: "cloudflare-token-etsmtl"
+  # Reuse the secret created by the external-dns-cedille release. Its token
+  # belongs to the Cedille Cloudflare account (the live etsmtl.club zone) and
+  # is currently the only working credential. The legacy etsmtl-zone token is
+  # in the old Lan ETS account, whose zone is now `moved`.
+  secretName: "cloudflare-token-cedille"
   ## @param cloudflare.email When using the Cloudflare provider, `CF_API_EMAIL` to set (optional). Needed when using CF_API_KEY
   ##
   email: ""
@@ -686,10 +660,9 @@ transip:
   apiKey: ""
 ## @param domainFilters Limit possible target zones by domain suffixes (optional)
 ## cedille.club is intentionally left out: this release only manages etsmtl.club.
-## It temporarily reuses the Cedille-account token
-## (kv-system/default_passwords/cloudflare-token-cedille) because the legacy
-## etsmtl-zone token belongs to the old, moved Lan ETS zone. Swap the Vault path
-## back to a dedicated etsmtl.club-scoped token when one is provisioned.
+## It reuses the `cloudflare-token-cedille` Secret (Cedille account) because the
+## legacy etsmtl-zone token belongs to the old, moved Lan ETS zone. Switch back
+## to a dedicated etsmtl.club-scoped token when one is provisioned.
 ##
 domainFilters:
   - etsmtl.club
