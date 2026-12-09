@@ -78,7 +78,11 @@ extraDeploy:
       vaultAuthRef: external-dns-vault-auth
       type: kv-v1
       mount: kv-system
-      path: default_passwords/cloudflare-token-etsmtl
+      # The legacy etsmtl-zone token lives in the old Lan ETS account, whose
+      # etsmtl.club zone is now `moved` (writes there never reach public DNS).
+      # Reuse the Cedille-account token until a dedicated etsmtl.club-scoped
+      # token is stored under default_passwords/cloudflare-token-etsmtl.
+      path: default_passwords/cloudflare-token-cedille
       destination:
         name: cloudflare-token-etsmtl
         create: true
@@ -681,9 +685,11 @@ transip:
   ##
   apiKey: ""
 ## @param domainFilters Limit possible target zones by domain suffixes (optional)
-## cedille.club is intentionally left out: the current Cloudflare API token
-## (kv-system/default_passwords/cloudflare-token-etsmtl) is scoped to etsmtl.club
-## and lanets.ca only. Add it back once a token covering cedille.club exists.
+## cedille.club is intentionally left out: this release only manages etsmtl.club.
+## It temporarily reuses the Cedille-account token
+## (kv-system/default_passwords/cloudflare-token-cedille) because the legacy
+## etsmtl-zone token belongs to the old, moved Lan ETS zone. Swap the Vault path
+## back to a dedicated etsmtl.club-scoped token when one is provisioned.
 ##
 domainFilters:
   - etsmtl.club

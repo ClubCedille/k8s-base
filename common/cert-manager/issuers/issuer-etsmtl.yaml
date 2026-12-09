@@ -13,7 +13,11 @@ spec:
     - dns01:
         cloudflare:
           apiTokenSecretRef:
-            name: cloudflare-token-etsmtl
+            # The legacy etsmtl-zone token belongs to the old Lan ETS account,
+            # whose etsmtl.club zone is `moved`, so DNS-01 challenges written
+            # through it never reach public DNS. Reuse the Cedille-account
+            # token until a dedicated etsmtl.club-scoped token is provisioned.
+            name: cloudflare-cedille-token
             key: token
       selector:
         dnsZones:
@@ -34,7 +38,7 @@ spec:
     - dns01:
         cloudflare:
           apiTokenSecretRef:
-            name: cloudflare-token-etsmtl
+            name: cloudflare-cedille-token
             key: token
       selector:
         dnsZones:
