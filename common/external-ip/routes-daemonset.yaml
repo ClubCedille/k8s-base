@@ -3,6 +3,9 @@ kind: DaemonSet
 metadata:
   name: routes
   namespace: metallb-system
+  annotations:
+    # hostNetwork + CAP_NET_ADMIN (ip route/rule/arp) requires UID 0; NetworkPolicy does not apply to hostNetwork.
+    kube-score/ignore: container-security-context-user-group-id, pod-networkpolicy
 spec:
   selector:
     matchLabels:
@@ -15,7 +18,7 @@ spec:
       hostNetwork: true
       containers:
         - name: routes
-          image: alpine
+          image: alpine:3.20
           command:
             - /bin/sh
             - -c
@@ -43,8 +46,25 @@ spec:
               arp -s 142.137.247.101 00:00:5e:00:01:01 -i $VLAN_DEVICE
               arp -s 142.137.247.99 bc:24:11:19:3c:51 -i $VLAN_DEVICE
               exec sleep infinity
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+              ephemeral-storage: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+              ephemeral-storage: 64Mi
           securityContext:
-            privileged: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_ADMIN
+            seccompProfile:
+              type: RuntimeDefault
       terminationGracePeriodSeconds: 0
       tolerations:
         - operator: Exists
