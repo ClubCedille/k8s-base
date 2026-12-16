@@ -84,3 +84,10 @@ spec:
           prune: true
         syncOptions:
           - CreateNamespace=true
+      ignoreDifferences:
+        # Le chart contour declare preserveUnknownFields: false dans ses CRDs,
+        # mais l'API apiextensions v1 omet ce champ par defaut -> drift permanent.
+        - group: apiextensions.k8s.io
+          kind: CustomResourceDefinition
+          jsonPointers:
+            - /spec/preserveUnknownFields
