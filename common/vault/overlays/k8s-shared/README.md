@@ -12,10 +12,12 @@ attributs :
 - identifiant du propriétaire du dépôt : `6483038`
 - branche : `refs/heads/main`
 - workflow : `.github/workflows/apply-tf.yml` depuis `main`
+- environnement GitHub : `opentofu-production`, limité à la branche `main`
 - audience : `https://vault.etsmtl.club`
 
-Le token Vault créé expire après 30 minutes et peut uniquement gérer les
-chemins de secrets Node-RED et Outline utilisés par les modules Terraform.
+Le jeton Vault expire après 30 minutes. La politique `k8s-shared-terraform`
+définit les chemins accessibles. Les jobs de validation des PR n'utilisent
+aucun jeton Vault. La condition `workflow_ref` identifie le workflow appelant.
 
 ## Déploiement
 
@@ -32,6 +34,7 @@ chemins de secrets Node-RED et Outline utilisés par les modules Terraform.
 
 3. Fusionner ensuite le changement correspondant au workflow dans
    `ClubCedille/k8s-shared`.
-4. Confirmer la réussite d'une exécution Terraform avant de supprimer le secret
-   `VAULT_TOKEN` du dépôt.
+4. Vérifier le refus des jetons hors de cet environnement et de cette branche.
+   Exécuter le workflow corrigé sur `main` sans cocher `apply` pour vérifier les
+   13 plans avant de rétablir les déploiements automatiques.
 
