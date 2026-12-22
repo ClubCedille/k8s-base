@@ -8,7 +8,7 @@ authBootstrapAdminPassword:
 # resources/vault.yaml and referenced here as an imagePullSecret.
 communityEdition:
   image:
-    name: git.etsmtl.club/cedille/coroot:1.29.4-cedille.2
+    name: git.etsmtl.club/cedille/coroot:1.30.4-cedille.1
     pullPolicy: IfNotPresent
     pullSecrets:
       - name: coroot-registry
