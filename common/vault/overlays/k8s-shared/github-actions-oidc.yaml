@@ -46,6 +46,12 @@ spec:
       capabilities = ["update"]
     }
 
+    # Omni service account key used by k8s-shared Terraform to generate
+    # short-lived kubeconfigs for plan/apply.
+    path "kv/kubernetes/terraform" {
+      capabilities = ["read"]
+    }
+
     # Node-RED secrets managed by terraform/nodered/authentik-vault.
     path "kv/data/dci-nodered/default/nodered-secrets" {
       capabilities = ["create", "read", "update", "delete"]
