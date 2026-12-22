@@ -100,6 +100,15 @@ spec:
       capabilities = ["read", "delete", "list"]
     }
 
+    # Grafana OIDC secret managed by terraform/authentik/apps/grafana.
+    path "kv/data/monitoring/default/grafana-oidc-secret" {
+      capabilities = ["create", "read", "update", "delete"]
+    }
+
+    path "kv/metadata/monitoring/default/grafana-oidc-secret" {
+      capabilities = ["read", "delete", "list"]
+    }
+
     # Dependency-Track secrets managed by
     # terraform/dependency-track/authentik-vault (k8s-shared issue #606).
     path "kv/data/dependency-track/default/dependency-track-db-secret" {
