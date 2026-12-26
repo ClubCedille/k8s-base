@@ -5,8 +5,8 @@ namespace: external-dns
 
 helmCharts:
   - name: external-dns
-    repo: oci://registry-1.docker.io/bitnamicharts
-    version: 9.0.3
+    repo: oci://registry.k8s.io/external-dns/charts
+    version: 1.24.0
     releaseName: external-dns
     valuesFile: values.yaml
 
