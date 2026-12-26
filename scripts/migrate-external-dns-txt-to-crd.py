@@ -243,7 +243,7 @@ def main() -> None:
         return
 
     # 1. Apply CRDs (Helm/ArgoCD do not upgrade CRDs on release upgrades).
-    run(["kubectl", "apply", "-f", args.crds_dir])
+    run(["kubectl", "apply", "-k", args.crds_dir])
 
     # 2. Create DNSRecord objects and mark them Programmed so the CRD registry
     #    immediately sees them as current state (no duplicate A creation).
