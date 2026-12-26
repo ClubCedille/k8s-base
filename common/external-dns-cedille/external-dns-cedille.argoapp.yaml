@@ -30,9 +30,8 @@ spec:
             valueFiles:
               - $values/common/external-dns-cedille/values.yaml
             values: |
-              # Keep the per-cluster owner ID stable while registry: txt is in use;
-              # changing it would orphan the existing TXT ownership records.
-              txtOwnerId: "{{.name}}"
+              # Unique owner ID per release sharing the Cloudflare account.
+              txtOwnerId: "{{.name}}-cedille"
         - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
           targetRevision: master
           ref: values

@@ -1,6 +1,6 @@
 # Official external-dns chart (oci://registry.k8s.io/external-dns/charts/external-dns).
-# This first upgrade step keeps registry: txt so existing TXT ownership records
-# stay valid; switching to registry: crd is handled in a follow-up MR.
+# Ownership is stored as DNSRecord CRDs in the external-dns namespace instead of
+# TXT records in Cloudflare, avoiding a duplicate TXT per DNS record.
 #
 # This release also owns the VaultAuth/VaultStaticSecret that syncs the
 # cloudflare-token-cedille Secret (see ./secret/), reused by both releases.
@@ -35,6 +35,7 @@ env:
 extraArgs:
   cloudflare-proxied: false
   ingress-class: contour-external
+  crd-registry-namespace: external-dns
 
 # v0.22 changed the default annotation prefix; our manifests still use the
 # legacy external-dns.alpha.kubernetes.io/* prefix.
@@ -45,6 +46,6 @@ domainFilters:
   - cedille.club
 
 policy: upsert-only
-registry: txt
-txtPrefix: "external-dns-"
-# txtOwnerId is injected per-cluster by the ApplicationSet ("{{.name}}").
+registry: crd
+# txtOwnerId is still used to label DNSRecord ownership objects; injected
+# per-cluster and per-release by the ApplicationSet ("{{.name}}-cedille").
