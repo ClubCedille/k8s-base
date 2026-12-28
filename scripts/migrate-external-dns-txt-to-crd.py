@@ -119,7 +119,7 @@ def record_object_name(dns_name: str, record_type: str) -> str:
 
 
 def build_dnsrecord(dns_name: str, record_type: str, targets: list[str], ttl: int,
-                    resource: str, owner: str, now: str) -> tuple[dict, dict]:
+                    resource: str, owner: str, now: str, namespace: str) -> tuple[dict, dict]:
     name = record_object_name(dns_name, record_type)
     endpoint: dict = {
         "dnsName": dns_name,
@@ -136,7 +136,7 @@ def build_dnsrecord(dns_name: str, record_type: str, targets: list[str], ttl: in
         "kind": "DNSRecord",
         "metadata": {
             "name": name,
-            "namespace": "external-dns",
+            "namespace": namespace,
             "labels": {OWNER_LABEL: owner},
         },
         "spec": {"endpoint": endpoint},
@@ -144,7 +144,7 @@ def build_dnsrecord(dns_name: str, record_type: str, targets: list[str], ttl: in
     status = {
         "apiVersion": "externaldns.k8s.io/v1alpha1",
         "kind": "DNSRecord",
-        "metadata": {"name": name, "namespace": "external-dns"},
+        "metadata": {"name": name, "namespace": namespace},
         "status": {"conditions": [{
             "type": "Ready",
             "status": "True",
@@ -226,7 +226,7 @@ def main() -> None:
                 ttl = 0
             manifest, status = build_dnsrecord(
                 dns_name, record_type, group["targets"], ttl,
-                labels.get("resource", ""), owner, now,
+                labels.get("resource", ""), owner, now, args.namespace,
             )
             manifests.append(manifest)
             statuses.append(status)
@@ -239,23 +239,63 @@ def main() -> None:
     print(f"Total: {len(manifests)} DNSRecord objects, {len(txt_to_delete)} TXT ownership records to delete")
 
     if not args.apply:
+        for manifest in manifests:
+            endpoint = manifest["spec"]["endpoint"]
+            print(f"  {endpoint['dnsName']} {endpoint['recordType']} -> {','.join(endpoint['targets'])}")
         print("Dry-run: nothing applied. Re-run with --apply to migrate.")
         return
+
+    if not manifests:
+        print("No matching TXT ownership records; nothing to migrate.")
+        return
+
+    unsafe_warnings = [w for w in warnings if ": skipping TXT " not in w]
+    if unsafe_warnings:
+        raise RuntimeError("Refusing partial migration because some old-owner TXT records could not be matched")
 
     # 1. Apply CRDs (Helm/ArgoCD do not upgrade CRDs on release upgrades).
     run(["kubectl", "apply", "-k", args.crds_dir])
 
     # 2. Create DNSRecord objects and mark them Programmed so the CRD registry
     #    immediately sees them as current state (no duplicate A creation).
+    # YAML document separators must start on their own line; otherwise kubectl
+    # can silently parse only part of the stream and continue with the deletes.
     def stream(objs: list[dict]) -> str:
-        return "---\n".join(json.dumps(o, indent=2) for o in objs) + "\n"
+        return "\n---\n".join(json.dumps(o, indent=2) for o in objs) + "\n"
 
-    run(["kubectl", "-n", args.namespace, "apply", "-f", "-"], stdin=stream(manifests))
-    run([
-        "kubectl", "-n", args.namespace, "apply", "--server-side",
+    def verify_apply_count(output: str, expected: int, phase: str) -> None:
+        applied = sum(line.startswith("dnsrecord.externaldns.k8s.io/") for line in output.splitlines())
+        if applied != expected:
+            raise RuntimeError(f"{phase}: kubectl processed {applied} DNSRecord objects; expected {expected}")
+
+    applied_specs = run(["kubectl", "-n", args.namespace, "apply", "-f", "-"], stdin=stream(manifests))
+    verify_apply_count(applied_specs, len(manifests), "spec apply")
+    applied_statuses = run([
+        "kubectl", "-n", args.namespace, "apply", "--server-side", "--force-conflicts",
         "--subresource=status", "-f", "-",
     ], stdin=stream(statuses))
-    print(f"Applied {len(manifests)} DNSRecord objects with Ready=True/Programmed")
+    verify_apply_count(applied_statuses, len(statuses), "status apply")
+
+    live_records = json.loads(run([
+        "kubectl", "-n", args.namespace, "get", "dnsrecords.externaldns.k8s.io", "-o", "json",
+    ]))["items"]
+    live_by_name = {record["metadata"]["name"]: record for record in live_records}
+    invalid = []
+    for manifest in manifests:
+        expected_name = manifest["metadata"]["name"]
+        expected_owner = manifest["metadata"]["labels"][OWNER_LABEL]
+        record = live_by_name.get(expected_name)
+        if record is None:
+            invalid.append(f"{expected_name}: missing")
+            continue
+        owner = record.get("metadata", {}).get("labels", {}).get(OWNER_LABEL)
+        ready = next((c for c in record.get("status", {}).get("conditions", []) if c.get("type") == "Ready"), {})
+        if owner != expected_owner or ready.get("status") != "True" or ready.get("reason") != READY_REASON:
+            invalid.append(f"{expected_name}: owner={owner!r}, Ready={ready.get('reason')}/{ready.get('status')}")
+    if invalid:
+        raise RuntimeError("DNSRecord verification failed; leaving TXT records intact: " + "; ".join(invalid[:10]))
+
+    print(f"Applied and verified {len(manifests)} DNSRecord objects with Ready=True/Programmed")
 
     # 3. Only now remove the superseded TXT ownership records.
     for zone_id, record_id, name in txt_to_delete:
