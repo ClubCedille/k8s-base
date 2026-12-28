@@ -1,6 +1,6 @@
 # Official external-dns chart (oci://registry.k8s.io/external-dns/charts/external-dns).
-# This first upgrade step keeps registry: txt so existing TXT ownership records
-# stay valid; switching to registry: crd is handled in a follow-up MR.
+# Ownership is stored as DNSRecord CRDs in the external-dns namespace instead of
+# TXT records in Cloudflare, avoiding a duplicate TXT per DNS record.
 
 image:
   repository: registry.k8s.io/external-dns/external-dns
@@ -39,6 +39,8 @@ extraArgs:
   # ingress-class on Contour HTTPProxy sources, so internal HTTPProxies that
   # share a public fqdn rely on an explicit `target` annotation instead.
   ingress-class: contour-external
+  # Where DNSRecord ownership objects are created (defaults to release namespace).
+  crd-registry-namespace: external-dns
 
 # v0.22 changed the default annotation prefix from external-dns.alpha.kubernetes.io/
 # to external-dns.kubernetes.io/ with no fallback. All manifests in k8s-shared
@@ -49,8 +51,6 @@ domainFilters:
   - etsmtl.club
 
 policy: upsert-only
-registry: txt
-txtPrefix: "external-dns-"
-# txtOwnerId is injected per-cluster by the ApplicationSet ("{{.name}}").
-# Keep it unchanged until the CRD registry migration; changing it while on
-# registry: txt would orphan all existing TXT ownership records.
+registry: crd
+# txtOwnerId is still used to label DNSRecord ownership objects; injected
+# per-cluster and per-release by the ApplicationSet ("{{.name}}-etsmtl").

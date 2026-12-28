@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: external-dns
 
+resources:
+  - crds
+
 helmCharts:
   - name: external-dns
     repo: oci://registry.k8s.io/external-dns/charts
