@@ -23,14 +23,15 @@ spec:
         server: "{{.server}}"
       project: "{{.name}}"
       sources:
-        - repoURL: registry-1.docker.io/bitnamicharts
+        - repoURL: registry.k8s.io/external-dns/charts
           chart: external-dns
-          targetRevision: 9.0.3
-          # releaseName: external-dns
+          targetRevision: 1.24.0
           helm:
             valueFiles:
               - $values/common/external-dns/values.yaml
             values: |
+              # Keep the per-cluster owner ID stable while registry: txt is in use;
+              # changing it would orphan the existing TXT ownership records.
               txtOwnerId: "{{.name}}"
         - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
           targetRevision: master

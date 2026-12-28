@@ -23,17 +23,24 @@ spec:
         server: "{{.server}}"
       project: "{{.name}}"
       sources:
-        - repoURL: registry-1.docker.io/bitnamicharts
+        - repoURL: registry.k8s.io/external-dns/charts
           chart: external-dns
-          targetRevision: 9.0.3
+          targetRevision: 1.24.0
           helm:
             valueFiles:
               - $values/common/external-dns-cedille/values.yaml
             values: |
+              # Keep the per-cluster owner ID stable while registry: txt is in use;
+              # changing it would orphan the existing TXT ownership records.
               txtOwnerId: "{{.name}}"
         - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
           targetRevision: master
           ref: values
+        # VaultAuth + VaultStaticSecret syncing cloudflare-token-cedille,
+        # previously deployed via Bitnami's extraDeploy.
+        - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
+          targetRevision: master
+          path: common/external-dns-cedille/secret
       syncPolicy:
         automated:
           selfHeal: true
