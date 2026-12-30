@@ -1,7 +1,7 @@
 namespace: metallb-system
 
 resources:
-  - https://github.com/metallb/metallb//config/native?ref=v0.14.8
+  - https://github.com/metallb/metallb//config/native?ref=v0.16.2
 
 patches:
   # add pod security labels to ns
@@ -19,13 +19,15 @@ patches:
   # club has no control over. See k8s-shared/README.md#politique-kube-score.
   # Not sourced via helmCharts:, but the same annotation-patch pattern applies
   # to any remote/vendored base the club doesn't author.
+  # NB: deployment-has-poddisruptionbudget (nouveau check kube-score) est ignoré:
+  # le controller upstream est mono-réplique, un PDB n'aurait aucun effet.
   - patch: |-
       apiVersion: apps/v1
       kind: Deployment
       metadata:
         name: controller
         annotations:
-          kube-score/ignore: container-resources, container-ephemeral-storage-request-and-limit, container-security-context-user-group-id, pod-networkpolicy, container-image-tag, container-image-pull-policy
+          kube-score/ignore: container-resources, container-ephemeral-storage-request-and-limit, container-security-context-user-group-id, pod-networkpolicy, container-image-tag, container-image-pull-policy, deployment-has-poddisruptionbudget
     target:
       kind: Deployment
       name: controller
