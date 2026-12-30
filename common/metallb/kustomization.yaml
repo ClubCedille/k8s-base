@@ -1,7 +1,7 @@
 namespace: metallb-system
 
 resources:
-  - https://github.com/metallb/metallb//config/native?ref=v0.14.8
+  - https://github.com/metallb/metallb//config/native?ref=v0.16.2
 
 patches:
   # add pod security labels to ns
