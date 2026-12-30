@@ -409,8 +409,6 @@ configuration:
     - name: default
       provider: "csi"
 
-
-
 ##
 ## End of backup/snapshot location settings.
 ##
