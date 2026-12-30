@@ -12,14 +12,14 @@ resources:
 
 helmCharts:
   - name: vault
-    version: "0.32.0"
+    version: "0.35.0"
     repo: "https://helm.releases.hashicorp.com"
     releaseName: "vault"
     namespace: vault
     valuesFile: "helm/vault.values.yaml"
 
   - name: vault-secrets-operator
-    version: "1.4.0"
+    version: "2.0.0"
     repo: "https://helm.releases.hashicorp.com"
     releaseName: "vault-secrets-operator"
     namespace: vault
@@ -27,7 +27,7 @@ helmCharts:
     includeCRDs: true
 
   - name: vault-config-operator
-    version: "0.8.49"
+    version: "v1.0.8"
     repo: "https://redhat-cop.github.io/vault-config-operator"
     releaseName: "vault-config-operator"
     namespace: vault
@@ -35,15 +35,11 @@ helmCharts:
     includeCRDs: true
 
 patches:
-  - target:
-      group: secrets.hashicorp.com
-      version: v1beta1
-      kind: VaultAuth
-      name: vault-secrets-operator-default-transit-auth
-    patch: |
-      - op: replace
-        path: /spec/namespace
-        value: ""
+  # NB: le patch 'vault-secrets-operator-default-transit-auth' (replace
+  # /spec/namespace → "") a été supprimé avec VSO 2.0.0: le template ne rend
+  # plus spec.namespace quand la valeur est vide, le replace échouerait
+  # (path not found). Le résultat attendu (namespace absent) est désormais
+  # obtenu directement par le chart.
   # kube-score flags several checks on the upstream HashiCorp charts that the
   # club has no control over (container-resources, ephemeral-storage,
   # runAsNonRoot uid/gid, missing NetworkPolicy, floating image tags). See
