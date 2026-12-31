@@ -1,0 +1,49 @@
+# Read-only identity used by the external-dns PR dry-run GitHub Action.
+# external-dns is invoked with --dry-run --once; this account can only read
+# sources and DNSRecord ownership objects, never mutate DNS or Kubernetes state.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: external-dns-dryrun
+  namespace: external-dns
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: external-dns-dryrun
+rules:
+  - apiGroups: ["externaldns.k8s.io"]
+    resources: ["dnsrecords", "dnsendpoints"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["projectcontour.io"]
+    resources: ["httpproxies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "endpoints", "pods", "nodes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: external-dns-dryrun
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: external-dns-dryrun
+subjects:
+  # In-cluster ServiceAccount (TokenRequest).
+  - kind: ServiceAccount
+    name: external-dns-dryrun
+    namespace: external-dns
+  # Omni service-account kubeconfig used by the GitHub Actions dry-run:
+  # `omnictl kubeconfig --service-account --user external-dns-dryrun
+  #  --groups external-dns-dryrun --ttl 8760h`
+  - kind: User
+    name: external-dns-dryrun
+    apiGroup: rbac.authorization.k8s.io
+  - kind: Group
+    name: external-dns-dryrun
+    apiGroup: rbac.authorization.k8s.io

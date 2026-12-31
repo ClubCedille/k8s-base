@@ -1,0 +1,109 @@
+name: external-dns dry-run
+
+# Simulates external-dns with the configuration proposed by the PR and posts
+# every planned DNS record operation as a PR comment. Dry-run only: no DNS
+# records or DNSRecord CRs are modified.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - common/external-dns-cedille/values.yaml
+      - common/external-dns-cedille/external-dns-cedille.argoapp.yaml
+      - common/external-dns/values.yaml
+      - common/external-dns/charts/**
+      - scripts/external-dns-pr-dry-run.py
+      - .github/workflows/external-dns-dry-run.yml
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dry-run:
+    # Fork PRs do not receive repository secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR head
+        uses: actions/checkout@v5
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Render external-dns args from PR values
+        run: |
+          helm template k8s-shared-external-dns-cedille \
+            common/external-dns/charts/external-dns-1.24.0/external-dns \
+            -f common/external-dns-cedille/values.yaml \
+            --set txtOwnerId=k8s-shared-cedille \
+            > "$RUNNER_TEMP/rendered.yaml"
+          python3 scripts/external-dns-pr-dry-run.py render "$RUNNER_TEMP/rendered.yaml" \
+            --image-out "$RUNNER_TEMP/image.txt" \
+            --args-out "$RUNNER_TEMP/args.txt"
+
+      - name: Write read-only kubeconfig
+        env:
+          KUBECONFIG_CONTENT: ${{ secrets.K8S_SHARED_DRYRUN_KUBECONFIG }}
+        run: |
+          if [ -z "$KUBECONFIG_CONTENT" ]; then
+            echo "::error::K8S_SHARED_DRYRUN_KUBECONFIG secret is missing"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$KUBECONFIG_CONTENT" > "$RUNNER_TEMP/kubeconfig"
+
+      - name: Run external-dns --dry-run
+        id: dryrun
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_DRYRUN_TOKEN }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_DRYRUN_TOKEN secret is missing"
+            exit 1
+          fi
+          mapfile -t ARGS < "$RUNNER_TEMP/args.txt"
+          IMAGE=$(cat "$RUNNER_TEMP/image.txt")
+          set +e
+          docker run --rm \
+            -e CF_API_TOKEN \
+            -e KUBECONFIG=/kubeconfig \
+            -v "$RUNNER_TEMP/kubeconfig:/kubeconfig:ro" \
+            "$IMAGE" "${ARGS[@]}" \
+            > "$RUNNER_TEMP/dryrun.log" 2>&1
+          RC=$?
+          set -e
+          cat "$RUNNER_TEMP/dryrun.log"
+          echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+          python3 scripts/external-dns-pr-dry-run.py comment "$RUNNER_TEMP/dryrun.log" \
+            --args-file "$RUNNER_TEMP/args.txt" \
+            --out "$RUNNER_TEMP/comment.md" || true
+
+      - name: Post or update PR comment
+        uses: actions/github-script@v7
+        env:
+          COMMENT_FILE: ${{ runner.temp }}/comment.md
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- external-dns-dry-run -->';
+            const body = fs.readFileSync(process.env.COMMENT_FILE, 'utf8');
+            const {owner, repo} = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: existing.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number, body});
+            }
+
+      - name: Fail if dry-run failed
+        env:
+          RC: ${{ steps.dryrun.outputs.exit_code }}
+        run: |
+          if [ "$RC" != "0" ]; then
+            echo "::error::external-dns dry-run exited with code $RC"
+            exit 1
+          fi

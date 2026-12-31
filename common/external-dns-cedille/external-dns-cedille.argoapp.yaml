@@ -40,6 +40,10 @@ spec:
         - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
           targetRevision: master
           path: common/external-dns-cedille/secret
+        # Read-only ServiceAccount / RBAC for the PR dry-run workflow.
+        - repoURL: 'https://github.com/ClubCedille/k8s-base.git'
+          targetRevision: master
+          path: common/external-dns-cedille/dryrun-rbac
       syncPolicy:
         automated:
           selfHeal: true
