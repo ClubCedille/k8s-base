@@ -1,7 +1,7 @@
 server:
   image:
     repository: "ghcr.io/clubcedille/vault"
-    tag: "v0.1.2"
+    tag: "v0.1.3"
     pullPolicy: IfNotPresent
 
   dataStorage:
