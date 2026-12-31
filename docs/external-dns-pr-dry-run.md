@@ -7,8 +7,10 @@ DELETE). Nothing is written to Cloudflare or to Kubernetes `DNSRecord` objects.
 
 ## How it works
 
-1. `helm template` renders the vendored `external-dns` 1.24.0 chart with **the
-   PR's** `common/external-dns-cedille/values.yaml` and `txtOwnerId=k8s-shared-cedille`.
+1. `helm pull` fetches the chart version pinned by the PR's
+   `external-dns-cedille.argoapp.yaml` (vendored `charts/` are gitignored), then
+   `helm template` renders it with **the PR's**
+   `common/external-dns-cedille/values.yaml` and `txtOwnerId=k8s-shared-cedille`.
    That way the dry-run uses the proposed `policy` (e.g. `sync`) rather than the
    currently deployed one.
 2. `scripts/external-dns-pr-dry-run.py render` extracts the image and args from
