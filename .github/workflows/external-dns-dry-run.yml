@@ -32,12 +32,8 @@ jobs:
 
       - name: Render external-dns args from PR values
         run: |
-          CHART_VERSION=$(python3 -c '
-import yaml
-doc = yaml.safe_load(open("common/external-dns-cedille/external-dns-cedille.argoapp.yaml"))
-src = next(s for s in doc["spec"]["template"]["spec"]["sources"] if s.get("chart") == "external-dns")
-print(src["targetRevision"])
-')
+          CHART_VERSION=$(python3 scripts/external-dns-pr-dry-run.py chart-version \
+            common/external-dns-cedille/external-dns-cedille.argoapp.yaml)
           # Vendored charts/ are gitignored; pull the exact chart pinned by the PR.
           helm pull oci://registry.k8s.io/external-dns/charts/external-dns \
             --version "$CHART_VERSION" --untar --untardir "$RUNNER_TEMP/chart"

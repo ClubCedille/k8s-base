@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Helpers for the external-dns PR dry-run workflow.
 
-Two subcommands:
+Subcommands:
+
+  chart-version <argoapp-yaml>
+      Print the external-dns chart version pinned by the ApplicationSet.
 
   render <rendered-helm-yaml> --image-out <file> --args-out <file>
       Extract the external-dns image and container args from a `helm template`
@@ -27,6 +30,18 @@ import yaml
 COMMENT_MARKER = "<!-- external-dns-dry-run -->"
 CHANGE_MSG = "Changing record."
 ACTIONS = ("CREATE", "UPDATE", "DELETE")
+
+
+def chart_version(args: argparse.Namespace) -> int:
+    with open(args.argoapp_yaml, encoding="utf-8") as fh:
+        doc = yaml.safe_load(fh)
+    sources = doc["spec"]["template"]["spec"]["sources"]
+    chart = next((s for s in sources if s.get("chart") == "external-dns"), None)
+    if not chart:
+        print("no external-dns chart source found", file=sys.stderr)
+        return 1
+    print(chart["targetRevision"])
+    return 0
 
 
 def render(args: argparse.Namespace) -> int:
@@ -148,6 +163,10 @@ def comment(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_version = sub.add_parser("chart-version", help="print pinned chart version")
+    p_version.add_argument("argoapp_yaml")
+    p_version.set_defaults(func=chart_version)
 
     p_render = sub.add_parser("render", help="extract image and args from rendered Helm manifest")
     p_render.add_argument("rendered_yaml")
