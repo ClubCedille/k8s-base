@@ -45,7 +45,13 @@ annotationPrefix: external-dns.alpha.kubernetes.io/
 domainFilters:
   - cedille.club
 
-policy: upsert-only
+# sync: prune DNSRecord objects (and Cloudflare records) whose source no
+# longer exists. Previously upsert-only, which never deleted records and left
+# 61 orphaned pr-*.preview.cedille.club A records (plus 14 stale prodv2
+# records) behind after PR previews were deleted. The dry-run PR comment hook
+# (.github/workflows/external-dns-dry-run.yml) previews the planned deletions
+# before this lands.
+policy: sync
 registry: crd
 # txtOwnerId is still used to label DNSRecord ownership objects; injected
 # per-cluster and per-release by the ApplicationSet ("{{.name}}-cedille").
